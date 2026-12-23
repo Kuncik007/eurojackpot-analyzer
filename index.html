@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eurojackpot Analyzer AI</title>
+<style>
+:root{--bg:#08111f;--panel:#111e30;--panel2:#17263b;--line:#263951;--text:#edf4ff;--muted:#9aacc4;--blue:#58a6ff;--gold:#ffc857;--green:#57d6a0;--red:#ff7d87}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#142b49 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#237bd3,#173e75);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 28px #0005}
+h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:-.7px}.sub{color:var(--muted);margin:4px 0 0}.actions{display:flex;gap:9px;flex-wrap:wrap}
+button,.filebtn{border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);padding:10px 14px;font-weight:650;cursor:pointer}button.primary{background:#1769b5;border-color:#3188dc}button:hover,.filebtn:hover{filter:brightness(1.15)}
+.notice{margin:22px 0;padding:13px 16px;border:1px solid #735b28;background:#302817;border-radius:13px;color:#ffe4a3;font-size:13px}
+.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:18px 0}.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}.dot.bad{background:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:15px 0}.panel,.metric{background:linear-gradient(145deg,var(--panel),#0e1a2a);border:1px solid var(--line);border-radius:16px;padding:17px}
+.metric small{color:var(--muted)}.metric strong{display:block;font-size:27px;margin-top:5px;letter-spacing:-.5px}.metric .hint{font-size:12px;color:var(--muted)}
+.columns{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}.panel h2{font-size:17px;margin:0 0 14px}.panel p{color:var(--muted);font-size:13px;margin:0 0 12px}
+.balls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.ball{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#122033;background:linear-gradient(145deg,#fff,#c9d8e9);box-shadow:inset 0 -3px 4px #71849a}.ball.euro{background:linear-gradient(145deg,#ffe39a,#e7a82b);color:#4b3100}.sep{color:var(--muted);padding:0 3px}
+.barlist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 20px}.barrow{display:grid;grid-template-columns:28px 1fr 30px;gap:8px;align-items:center;font-size:12px}.track{height:8px;background:#24364d;border-radius:8px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,#267ac5,#6bbcff);border-radius:8px}.fill.gold{background:linear-gradient(90deg,#b77a17,#ffd36a)}
+.tags{display:flex;flex-wrap:wrap;gap:7px}.tag{padding:6px 9px;border-radius:9px;background:#1a2d43;border:1px solid #304762;font-size:12px}.muted{color:var(--muted)}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}.controls label{color:var(--muted);font-size:13px}.controls select,.controls input{background:#0b1726;border:1px solid var(--line);color:var(--text);padding:9px;border-radius:9px}
+.tips{display:grid;gap:10px}.tip{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;background:#0c1929;border:1px solid var(--line);border-radius:12px}.tip .score{font-size:12px;color:var(--muted);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.footer{margin-top:22px;color:var(--muted);font-size:12px}.hidden{display:none}.wide{grid-column:1/-1}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+@media(max-width:480px){.wrap{padding:20px 13px}.grid{gap:8px}.metric{padding:13px}.metric strong{font-size:23px}.panel{padding:14px}.barlist{grid-template-columns:1fr}.tip{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="logo">🎯</div><div><h1>Eurojackpot Analyzer <span style="color:var(--blue)">AI</span></h1><div class="sub">Statistická laboratoř • historie, modely a zpětné testování</div></div></div>
+<div class="actions"><label class="filebtn">⬆ Nahrát CSV <input id="file" type="file" accept=".csv,.txt" hidden></label><button id="reload">↻ Načíst archiv</button></div></header>
+<div class="notice"><b>Férové upozornění:</b> Každá platná kombinace má při férovém losování stejnou pravděpodobnost. Statistiky popisují minulost; samy o sobě neumí předpovědět další tah ani zvýšit šanci na jackpot.</div>
+<div class="status"><span class="dot" id="dot"></span><span id="status">Načítám historická data…</span></div>
+<section class="grid">
+<div class="metric"><small>Počet slosování</small><strong id="draws">—</strong><div class="hint">v načtené databázi</div></div>
+<div class="metric"><small>První slosování</small><strong id="first">—</strong><div class="hint">začátek historie</div></div>
+<div class="metric"><small>Poslední slosování</small><strong id="last">—</strong><div class="hint">nejnovější záznam</div></div>
+<div class="metric"><small>Databáze</small><strong id="coverage">—</strong><div class="hint">rozsah číselných pravidel</div></div>
+</section>
+<div class="columns">
+<section class="panel"><h2>📊 Četnost hlavních čísel</h2><p>Kolikrát se každé číslo objevilo v celé načtené historii.</p><div id="mainFreq" class="barlist"></div></section>
+<section class="panel"><h2>⭐ Četnost Euročísel</h2><p>Historická četnost; pravidla Euročísel se v čase měnila.</p><div id="euroFreq" class="barlist"></div></section>
+<section class="panel"><h2>⏳ Čísla s nejdelší pauzou</h2><p>Počet slosování od posledního výskytu. Pauza nezvyšuje šanci, že číslo padne.</p><div id="overdue" class="tags"></div></section>
+<section class="panel"><h2>🔗 Nejčastější dvojice</h2><p>Dvojice hlavních čísel, které se v historii objevily společně nejčastěji.</p><div id="pairs" class="tags"></div></section>
+<section class="panel wide"><h2>🧠 Generátor analytických kombinací</h2><p>Model kombinuje dlouhodobou a nedávnou četnost, rozložení čísel a náhodný výběr. Výsledné skóre je pořadí podle heuristiky, nikoli pravděpodobnost výhry.</p>
+<div class="controls"><label>Počet tipů <select id="count"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label><label>Váha nedávné historie <select id="recent"><option value="0">Bez zvýraznění</option><option value="0.25">Nízká</option><option value="0.5" selected>Střední</option><option value="0.75">Vysoká</option></select></label><button class="primary" id="generate">Vygenerovat kombinace</button></div><div class="tips" id="tips"><div class="muted">Nejprve načti historická data.</div></div></section>
+<section class="panel wide"><h2>🧪 Zpětné testování (backtest)</h2><p>Postupně simuluje tipování minulých tahů pouze z dat, která byla dostupná před daným tahem. Srovnává průměrný počet shod s teoretickým náhodným základem.</p>
+<div class="controls"><label>Počet testovaných tahů <select id="btN"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="400">400</option></select></label><button id="backtest">Spustit backtest</button></div><div id="btResult" class="muted">Backtest zatím nebyl spuštěn.</div></section>
+<section class="panel wide"><h2>📚 Poslední slosování v databázi</h2><div style="overflow:auto"><table><thead><tr><th>Datum</th><th>Hlavní čísla</th><th>Euročísla</th></tr></thead><tbody id="recentDraws"></tbody></table></div></section>
+</div>
+<div class="footer">Data: veřejný archiv Eurojackpotu na GitHubu (komunitně udržovaný CSV archiv). Pro přesné a aktuální výsledky doporučujeme kontrolu proti oficiálnímu archivu národní loterie. Nahráním vlastního CSV můžeš data aktualizovat. Aplikace běží lokálně v prohlížeči; soubor se nikam neodesílá.</div>
+</main>
+<script>
+const CSV_URL='https://raw.githubusercontent.com/dev-baris/lottery-archive/main/eu/eurojackpot/results.csv';
+let draws=[];
+const $=id=>document.getElementById(id);
+function dateFmt(s){const p=s.split('-');return p.length===3?`${p[2]}.${p[1]}.${p[0]}`:s}
+function parseCSV(txt){
+ const lines=txt.replace(/^\uFEFF/,'').trim().split(/\r?\n/);let out=[];
+ for(const line of lines){if(!line.trim()||line.trim().startsWith('#'))continue;
+  const c=line.split(/[;,]/).map(x=>x.trim().replace(/^"|"$/g,''));if(!/^\d{4}-\d\d-\d\d$/.test(c[0]))continue;
+  const v=c.slice(1).map(Number);if(v.length<7||v.some(x=>!Number.isInteger(x)))continue;
+  const a=v.slice(0,5),e=v.slice(5,7);
+  if(new Set(a).size!==5||new Set(e).size!==2||a.some(x=>x<1||x>50)||e.some(x=>x<1||x>12))continue;
+  out.push({date:c[0],main:a.sort((x,y)=>x-y),euro:e.sort((x,y)=>x-y)});
+ }
+ const seen=new Set();return out.filter(d=>{if(seen.has(d.date))return false;seen.add(d.date);return true}).sort((a,b)=>a.date.localeCompare(b.date));
+}
+async function loadURL(){setStatus('Stahuji CSV archiv…');try{const r=await fetch(CSV_URL,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const t=await r.text();const parsed=parseCSV(t);if(parsed.length<10)throw Error('Archiv neobsahuje očekávaná data');draws=parsed;render();setStatus(`Načteno ${draws.length} slosování z veřejného CSV archivu.`)}catch(e){setStatus('Automatické načtení se nezdařilo. Nahraj CSV soubor z odkazu na archiv.',true)}}
+function setStatus(s,bad=false){$('status').textContent=s;$('dot').className='dot'+(bad?' bad':'')}
+function freq(arr,max){let f=Array(max+1).fill(0);arr.forEach(d=>d.forEach(n=>f[n]++));return f}
+function renderBars(el, f, start, end, gold=false){let max=Math.max(...f.slice(start,end+1),1);$(el).innerHTML=Array.from({length:end-start+1},(_,i)=>i+start).map(n=>`<div class="barrow"><b>${n}</b><div class="track"><div class="fill ${gold?'gold':''}" style="width:${f[n]/max*100}%"></div></div><span>${f[n]}</span></div>`).join('')}
+function render(){
+ if(!draws.length)return;const m=draws.map(d=>d.main),e=draws.map(d=>d.euro),mf=freq(m,50),ef=freq(e,12);
+ $('draws').textContent=draws.length.toLocaleString('cs-CZ');$('first').textContent=dateFmt(draws[0].date);$('last').textContent=dateFmt(draws.at(-1).date);
+ $('coverage').textContent='5 + 2';renderBars('mainFreq',mf,1,50);renderBars('euroFreq',ef,1,12,true);
+ const lastSeen=Array(51).fill(-1);draws.forEach((d,i)=>d.main.forEach(n=>lastSeen[n]=i));
+ $('overdue').innerHTML=Array.from({length:50},(_,i)=>i+1).sort((a,b)=>(lastSeen[b]<0?9999:draws.length-1-lastSeen[b])-(lastSeen[a]<0?9999:draws.length-1-lastSeen[a])).slice(0,12).map(n=>`<span class="tag">${n} · ${lastSeen[n]<0?'nikdy':draws.length-1-lastSeen[n]+' tahů'}</span>`).join('');
+ const pc={};draws.forEach(d=>{for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){let k=[d.main[i],d.main[j]].join('–');pc[k]=(pc[k]||0)+1}});
+ $('pairs').innerHTML=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>`<span class="tag">${k} · ${v}×</span>`).join('');
+ $('recentDraws').innerHTML=draws.slice(-12).reverse().map(d=>`<tr><td>${dateFmt(d.date)}</td><td>${d.main.join(' · ')}</td><td>${d.euro.join(' · ')}</td></tr>`).join('');
+ $('tips').innerHTML='<div class="muted">Data připravena. Klikni na „Vygenerovat kombinace“.</div>';
+}
+function weightedPick(weights,k,exclude=new Set()){let pool=[];for(let i=1;i<weights.length;i++)if(!exclude.has(i))pool.push(i);let out=[];while(out.length<k&&pool.length){let sum=pool.reduce((s,n)=>s+Math.max(.001,weights[n]),0),r=Math.random()*sum,idx=0;for(;idx<pool.length-1;idx++){r-=Math.max(.001,weights[pool[idx]]);if(r<=0)break}out.push(pool.splice(idx,1)[0])}return out.sort((a,b)=>a-b)}
+function modelWeights(history,max,recentWeight){let all=freq(history.map(d=>d.main),max), recent=freq(history.slice(-50).map(d=>d.main),max),total=history.length;
+ let w=Array(max+1).fill(1);for(let n=1;n<=max;n++){let p=all[n]/Math.max(1,total*5),rp=recent[n]/Math.max(1,Math.min(50,total)*5);w[n]=Math.max(.2,(1-recentWeight)*p+recentWeight*rp)+.012;}return w}
+function generateOne(history,rw){let mw=modelWeights(history,50,rw),main=weightedPick(mw,5);let euroHist=history.map(d=>d.euro),ew=Array(13).fill(1),ef=freq(euroHist,12),recent=freq(euroHist.slice(-50),12);for(let n=1;n<=12;n++)ew[n]=.01+ef[n]/Math.max(1,euroHist.length*2)*.5+rw*recent[n]/Math.max(1,Math.min(50,euroHist.length)*2);
+ let euro=weightedPick(ew,2);return {main,euro}}
+function scoreTip(t,history){let mf=freq(history.map(d=>d.main),50),ef=freq(history.map(d=>d.euro),12);let f=t.main.reduce((s,n)=>s+mf[n],0)/5;let efv=t.euro.reduce((s,n)=>s+ef[n],0)/2;let odd=t.main.filter(n=>n%2).length;let sum=t.main.reduce((a,b)=>a+b,0);let balance=10-Math.abs(odd-2.5)*3-Math.abs(sum-127.5)/22;return (f+efv)*.6+balance*.4}
+$('generate').onclick=()=>{if(draws.length<10)return;let n=+$('count').value,rw=+$('recent').value,arr=[],seen=new Set();for(let i=0;i<n*30&&arr.length<n;i++){let t=generateOne(draws,rw),key=t.main.join(',')+'/'+t.euro.join(',');if(seen.has(key))continue;seen.add(key);arr.push({...t,score:scoreTip(t,draws)})}arr.sort((a,b)=>b.score-a.score);$('tips').innerHTML=arr.map((t,i)=>`<div class="tip"><div><div class="balls">${t.main.map(x=>`<span class="ball">${x}</span>`).join('')}<span class="sep">+</span>${t.euro.map(x=>`<span class="ball euro">${x}</span>`).join('')}</div></div><div class="score">Modelové skóre ${t.score.toFixed(1)} · #${i+1}</div></div>`).join('')};
+function randomTip(){let a=Array.from({length:50},(_,i)=>i+1).sort(()=>Math.random()-.5).slice(0,5).sort((a,b)=>a-b);let e=Array.from({length:12},(_,i)=>i+1).sort(()=>Math.random()-.5).slice(0,2).sort((a,b)=>a-b);return {main:a,euro:e}}
+$('backtest').onclick=()=>{if(draws.length<110){$('btResult').textContent='Pro smysluplný test je potřeba více historických tahů.';return}let n=Math.min(+$('btN').value,draws.length-30),start=draws.length-n,totalM=0,totalE=0,randomM=0,randomE=0;for(let i=start;i<draws.length;i++){let hist=draws.slice(0,i),actual=draws[i],pred=generateOne(hist,.5),rnd=randomTip();totalM+=pred.main.filter(x=>actual.main.includes(x)).length;totalE+=pred.euro.filter(x=>actual.euro.includes(x)).length;randomM+=rnd.main.filter(x=>actual.main.includes(x)).length;randomE+=rnd.euro.filter(x=>actual.euro.includes(x)).length}
+let denom=n;$('btResult').innerHTML=`<div class="grid" style="grid-template-columns:repeat(2,1fr)"><div class="metric"><small>Model – průměr hlavních shod</small><strong>${(totalM/denom).toFixed(3)}</strong><div class="hint">náhodný základ: 0,5</div></div><div class="metric"><small>Náhodný výběr – hlavní shody</small><strong>${(randomM/denom).toFixed(3)}</strong><div class="hint">teoretický průměr: 0,5</div></div><div class="metric"><small>Model – Euročísla</small><strong>${(totalE/denom).toFixed(3)}</strong><div class="hint">náhodný základ: 4/12 ≈ 0,333</div></div><div class="metric"><small>Náhodný výběr – Euročísla</small><strong>${(randomE/denom).toFixed(3)}</strong><div class="hint">teoretický průměr: 0,333</div></div></div><p style="margin-top:12px">Testováno ${n} posledních tahů. Model vybíral čísla z historie před každým testovaným tahem. Jednorázový výsledek není důkaz predikční výhody; pro závěry je nutné opakování a kontrola statistické významnosti.</p>`};
+$('file').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let parsed=parseCSV(await f.text());if(parsed.length<10)throw Error('CSV nemá očekávaný formát.');draws=parsed;render();setStatus(`Vlastní soubor načten: ${draws.length} slosování.`)}catch(e){setStatus('Soubor se nepodařilo načíst: '+e.message,true)}};
+$('reload').onclick=loadURL;loadURL();
+</script></body></html>
